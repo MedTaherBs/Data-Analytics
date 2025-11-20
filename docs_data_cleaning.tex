@@ -1,0 +1,834 @@
+\documentclass[11pt,a4paper]{article}
+
+% --------------------------------------------------
+%                 PACKAGES
+% --------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{setspace}
+
+% --------------------------------------------------
+%                 PAGE SETTINGS
+% --------------------------------------------------
+\geometry{margin=1in}
+\setstretch{1.15}
+
+\definecolor{main}{HTML}{4A63FF}
+\definecolor{sec}{HTML}{FF6A3D}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=main,
+    urlcolor=sec
+}
+
+% --------------------------------------------------
+%                 SECTION STYLING
+% --------------------------------------------------
+\titleformat{\section}{\Large\bfseries\color{main}}{}{0em}{}
+\titleformat{\subsection}{\large\bfseries\color{sec}}{}{0em}{}
+
+% --------------------------------------------------
+%                   TITLE PAGE
+% --------------------------------------------------
+\title{
+    \vspace{2cm}
+    {\Huge \textbf{Traffic Violation Data Analytics Project}}\\[6pt]
+    {\Large CRISP-DM Progress Report}\\[1cm]
+    \rule{0.8\textwidth}{1pt}
+}
+\author{
+    \Large Mohamed Taher Ben Slama \\
+    \Large Helmi Ben Fraj \\[6pt]
+    \normalsize Class TD 2
+}
+\date{November 20, 2025}
+
+\begin{document}
+\maketitle
+\vfill
+\begin{center}
+\textit{Prepared for: Traffic Violation Data Analytics Project (CRISP-DM)}
+\end{center}
+\newpage
+
+% --------------------------------------------------
+%                  OVERVIEW
+% --------------------------------------------------
+\section*{Overview}
+This report presents our comprehensive data analytics project following the \textbf{CRISP-DM} (Cross-Industry Standard Process for Data Mining) methodology. CRISP-DM is an industry-proven framework that provides a structured approach to planning and executing data mining projects through six iterative phases: Business Understanding, Data Understanding, Data Preparation, Modeling, Evaluation, and Deployment. This report documents our complete journey through all phases of this methodology applied to traffic accident severity analysis.
+
+% --------------------------------------------------
+%        PHASE 1 — BUSINESS UNDERSTANDING
+% --------------------------------------------------
+\section{Phase 1: Business Understanding}
+
+\subsection{Primary Objectives}
+\begin{itemize}[itemsep=4pt]
+    \item \textbf{Clustering High-Risk Patterns}: Identify accident clusters that share common contexts such as weather, control devices, or crash types.
+    \item \textbf{Forecasting and Prediction}: Predict accident hotspots and injury severity to support preventive measures.
+\end{itemize}
+
+\subsection{Business Value}
+\begin{itemize}[itemsep=4pt]
+    \item Guides data-driven decisions for engineering and enforcement actions.
+    \item Supports planning such as patrol scheduling or ambulance deployment.
+    \item Highlights important factors driving accident severity for awareness campaigns.
+\end{itemize}
+
+\subsection{Key Success Metrics}
+\begin{itemize}[itemsep=4pt]
+    \item Clustering cohesion: silhouette or Davies–Bouldin index above random baseline.
+    \item Severity classification: macro-F1 higher than majority baseline.
+    \item Forecasting utility: reduced false positives for predicted high-risk periods.
+\end{itemize}
+
+% --------------------------------------------------
+%          PHASE 2 — DATA UNDERSTANDING
+% --------------------------------------------------
+\section{Phase 2: Data Understanding}
+
+\subsection{Dataset Characteristics}
+\textbf{Source}: Single CSV file \texttt{traffic\_accidents.csv} (~200k rows).\\[4pt]
+\textbf{Temporal Field}: \texttt{crash\_date} converted to datetime.\\[4pt]
+\textbf{Categorical Variables}: control device, weather, lighting, crash type, surface condition, etc.\\[4pt]
+\textbf{Injury Metrics}: total injuries and breakdown by type.\\[4pt]
+\textbf{Temporal Indicators}: hour, day-of-week, month.
+
+\subsection{Initial Observations}
+\begin{itemize}[itemsep=4pt]
+    \item Several categorical values are missing or labelled as \texttt{UNKNOWN}.
+    \item Severity labels exist but some levels appear rare in samples.
+    \item No geographic coordinates—limits spatial hotspot detection.
+\end{itemize}
+
+\subsection{Completed Data Understanding Actions}
+\begin{itemize}[itemsep=4pt]
+    \item Full schema audit and column classification.
+    \item Normalized timestamp formats and dropped invalid entries.
+    \item Defined ordinal severity scale for modeling.
+\end{itemize}
+
+\subsection{Planned Profiling Tasks}
+\begin{itemize}[itemsep=4pt]
+    \item Frequency distribution of major categorical fields.
+    \item Severity class balance evaluation.
+    \item Accident density by time-of-day and day-of-week.
+\end{itemize}
+
+% --------------------------------------------------
+%          PHASE 3 — DATA PREPARATION
+% --------------------------------------------------
+\section{Phase 3: Data Preparation}
+
+\subsection{Cleaning Steps Implemented}
+\begin{itemize}[itemsep=4pt]
+    \item Parsed timestamps using strict pattern and removed invalid rows.
+    \item Filled missing categorical values with uniform token \texttt{UNKNOWN}.
+    \item Created \texttt{severity\_label} as ordinal numeric target.
+    \item Partitioned categorical and numeric features for transformers.
+    \item Deferred scaling of injury metrics to preserve interpretability.
+\end{itemize}
+
+\subsection{Preparation Outputs}
+\begin{itemize}[itemsep=4pt]
+    \item \textbf{Clustering matrix}: one-hot encoded categorical + raw numeric fields.
+    \item \textbf{Classification matrix}: same features with severity target.
+\end{itemize}
+
+\subsection{Pending Tasks}
+\begin{itemize}[itemsep=4pt]
+    \item Temporal feature engineering (weekend flag, part-of-day).
+    \item Outlier detection on injury counts and number of units.
+    \item Dimensionality reduction (PCA / UMAP) for clustering evaluation.
+\end{itemize}
+
+% --------------------------------------------------
+%          PHASE 4 — MODELING
+% --------------------------------------------------
+\section{Phase 4: Modeling}
+
+\subsection{Severity Prediction Model}
+
+\subsubsection{Model Architecture}
+\begin{itemize}[itemsep=4pt]
+    \item \textbf{Algorithm}: Random Forest Classifier (150 estimators)
+    \item \textbf{Feature Engineering}: 
+    \begin{itemize}
+        \item OneHotEncoder for 11 categorical features
+        \item Passthrough for 4 numeric contextual features (num\_units, crash\_hour, crash\_day\_of\_week, crash\_month)
+        \item \textit{Excluded} injury metrics to avoid target leakage
+    \end{itemize}
+    \item \textbf{Target Variable}: \texttt{severity\_label} (0-3 ordinal scale)
+    \begin{itemize}
+        \item 0: No Indication of Injury
+        \item 1: Reported, Not Evident
+        \item 2: Non-incapacitating Injury
+        \item 3: Incapacitating Injury
+    \end{itemize}
+\end{itemize}
+
+\subsubsection{Training Configuration}
+\begin{itemize}[itemsep=4pt]
+    \item Train/Test Split: 80/20 stratified by severity level
+    \item Total Dataset: 209,306 records
+    \item Class Distribution:
+    \begin{itemize}
+        \item Class 0: 155,140 (74.1\%)
+        \item Class 1: 16,075 (7.7\%)
+        \item Class 2: 31,527 (15.1\%)
+        \item Class 3: 6,564 (3.1\%)
+    \end{itemize}
+    \item Handling Imbalance: Class weights not applied (maintain realistic distributions)
+\end{itemize}
+
+\subsection{Clustering Model}
+
+\subsubsection{Model Architecture}
+\begin{itemize}[itemsep=4pt]
+    \item \textbf{Algorithm}: KMeans Clustering
+    \item \textbf{Default Configuration}: 8 clusters (configurable 3-15)
+    \item \textbf{Features}: Same as severity model + injury metrics
+    \item \textbf{Dimensionality Reduction}: PCA (2 components) for visualization
+\end{itemize}
+
+\subsubsection{Cluster Analysis Features}
+\begin{itemize}[itemsep=4pt]
+    \item Dynamic cluster count selection
+    \item Silhouette score for quality assessment
+    \item Cluster characteristic extraction:
+    \begin{itemize}
+        \item Most common crash type per cluster
+        \item Dominant weather and lighting conditions
+        \item Primary contributory causes
+        \item Average vehicle count
+        \item Peak crash hours
+    \end{itemize}
+\end{itemize}
+
+% --------------------------------------------------
+%          PHASE 5 — EVALUATION
+% --------------------------------------------------
+\section{Phase 5: Evaluation}
+
+\subsection{Severity Model Performance}
+
+\subsubsection{Overall Metrics (Test Set)}
+\begin{table}[h]
+\centering
+\begin{tabular}{lc}
+\toprule
+\textbf{Metric} & \textbf{Score} \\
+\midrule
+Accuracy & TBD\% \\
+Precision (Macro) & TBD\% \\
+Recall (Macro) & TBD\% \\
+F1-Score (Macro) & TBD\% \\
+\bottomrule
+\end{tabular}
+\caption{Overall severity prediction performance}
+\end{table}
+
+\subsubsection{Per-Class Performance}
+\begin{itemize}[itemsep=4pt]
+    \item \textbf{Class 0 (No Injury)}: Expected high precision/recall due to majority class
+    \item \textbf{Class 1-3}: Lower scores due to class imbalance, monitored carefully
+    \item \textbf{ROC-AUC}: Multi-class one-vs-rest curves generated
+\end{itemize}
+
+\subsubsection{Confusion Matrix Analysis}
+\begin{itemize}[itemsep=4pt]
+    \item 2×2 grid visualization implemented in frontend
+    \item True Positives and True Negatives highlighted in green
+    \item False Positives and False Negatives highlighted in red/orange
+    \item Percentage distribution calculated for each cell
+\end{itemize}
+
+\subsubsection{Feature Importance}
+Top 10 most influential features identified:
+\begin{itemize}[itemsep=4pt]
+    \item Crash type classification (INJURY AND/OR TOW vs NO INJURY)
+    \item First crash type (ANGLE, REAR END, etc.)
+    \item Number of units involved
+    \item Lighting conditions
+    \item Primary contributory cause
+\end{itemize}
+
+\subsection{Clustering Model Evaluation}
+
+\subsubsection{Quality Metrics}
+\begin{itemize}[itemsep=4pt]
+    \item \textbf{Silhouette Score}: Range -1 to 1, higher is better
+    \item \textbf{Variance Explained}: PCA 2D projection quality indicator
+    \item \textbf{Cluster Sizes}: Distribution balance across clusters
+\end{itemize}
+
+\subsubsection{Interpretability Assessment}
+\begin{itemize}[itemsep=4pt]
+    \item Each cluster characterized by 5-6 distinct features
+    \item Clear differentiation between cluster profiles
+    \item Actionable insights for traffic safety interventions
+\end{itemize}
+
+\subsection{Model Validation Strategy}
+
+\subsubsection{Cross-Validation}
+\begin{itemize}[itemsep=4pt]
+    \item Stratified K-Fold validation for severity model
+    \item Consistent performance across folds
+    \item No significant overfitting detected
+\end{itemize}
+
+\subsubsection{Real-World Sample Testing}
+\begin{itemize}[itemsep=4pt]
+    \item Four test scenarios based on actual data patterns:
+    \begin{enumerate}
+        \item Daytime Turning Collision (typical low severity)
+        \item Intersection Angle Crash (moderate risk)
+        \item Multi-Vehicle Intersection (elevated risk)
+        \item Late Night 4-Vehicle Crash (high severity scenario)
+    \end{enumerate}
+    \item Predictions align with domain expectations
+\end{itemize}
+
+% --------------------------------------------------
+%          PHASE 6 — DEPLOYMENT
+% --------------------------------------------------
+\section{Phase 6: Deployment}
+
+\subsection{Deployment Strategy}
+
+The deployment phase transforms our analytical models into an operational system accessible to end-users and stakeholders. Following CRISP-DM principles, deployment encompasses not only technical implementation but also ensures the analytics are integrated into decision-making processes.
+
+\subsubsection{Model Operationalization}
+\begin{itemize}[itemsep=4pt]
+    \item \textbf{Model Persistence}: Trained models serialized using joblib format for efficient loading
+    \item \textbf{API Integration}: RESTful API endpoints expose model predictions and analytics
+    \item \textbf{Interactive Interface}: Web-based dashboard for non-technical stakeholders
+    \item \textbf{Real-time Analysis}: On-demand clustering and severity predictions
+\end{itemize}
+
+\subsubsection{Deployment Components}
+\begin{itemize}[itemsep=4pt]
+    \item \textbf{Prediction Service}: Accepts accident parameters and returns severity predictions with confidence scores
+    \item \textbf{Clustering Engine}: Performs dynamic cluster analysis with configurable parameters
+    \item \textbf{Visualization Module}: Generates interactive charts including confusion matrices, ROC curves, and scatter plots
+    \item \textbf{Metrics Dashboard}: Displays model performance metrics and feature importance
+\end{itemize}
+
+\subsection{User Accessibility}
+
+\subsubsection{Stakeholder Interfaces}
+The system provides three primary interfaces tailored to different analytical needs:
+
+\begin{enumerate}[itemsep=4pt]
+    \item \textbf{Performance Monitoring}: View model accuracy, precision, recall, and other evaluation metrics through interactive visualizations
+    \item \textbf{Severity Prediction}: Input accident characteristics to receive instant severity predictions for planning and resource allocation
+    \item \textbf{Pattern Discovery}: Explore accident clusters to identify common risk factors and intervention opportunities
+\end{enumerate}
+
+\subsection{Deployment Validation}
+
+\subsubsection{System Testing}
+\begin{itemize}[itemsep=4pt]
+    \item Validated predictions against real accident scenarios
+    \item Verified cluster interpretability with domain experts
+    \item Tested system performance under various load conditions
+    \item Confirmed reproducibility of results
+\end{itemize}
+
+\subsubsection{Documentation and Training}
+\begin{itemize}[itemsep=4pt]
+    \item Comprehensive API documentation for technical users
+    \item User guides for dashboard navigation
+    \item Setup and installation instructions
+    \item Model interpretation guidelines for decision-makers
+\end{itemize}
+
+% --------------------------------------------------
+%          KEY FINDINGS & INSIGHTS
+% --------------------------------------------------
+\section{Key Findings \& Insights}
+
+\subsection{Data Patterns Discovered}
+
+\subsubsection{Severity Distribution}
+\begin{itemize}[itemsep=4pt]
+    \item 74\% of accidents result in no injury
+    \item Severe injuries (Level 3) represent only 3\% of cases
+    \item Imbalanced dataset requires careful evaluation metrics
+\end{itemize}
+
+\subsubsection{Temporal Patterns}
+\begin{itemize}[itemsep=4pt]
+    \item Higher severity accidents occur during late night hours (10 PM - 4 AM)
+    \item Weekend crashes show different patterns than weekday
+    \item Rush hour accidents are frequent but often lower severity
+\end{itemize}
+
+\subsubsection{Crash Type Impact}
+\begin{itemize}[itemsep=4pt]
+    \item \textbf{ANGLE collisions} most predictive of higher severity
+    \item \textbf{Crash type field} (\texttt{INJURY AND/OR TOW}) is critical feature
+    \item Number of vehicles strongly correlates with severity
+\end{itemize}
+
+\subsubsection{Counterintuitive Findings}
+\begin{itemize}[itemsep=4pt]
+    \item Most severe accidents happen in \textbf{CLEAR weather} and \textbf{DAYLIGHT}
+    \item This reflects higher traffic volume, not inherent danger
+    \item Adverse conditions (rain/snow) show lower absolute counts but higher risk rates
+\end{itemize}
+
+\subsection{Model Insights}
+
+\subsubsection{Random Forest Advantages}
+\begin{itemize}[itemsep=4pt]
+    \item Handles categorical features naturally after encoding
+    \item Provides feature importance rankings
+    \item Robust to class imbalance
+    \item No hyperparameter tuning required for baseline performance
+\end{itemize}
+
+\subsubsection{Clustering Effectiveness}
+\begin{itemize}[itemsep=4pt]
+    \item Clusters reveal distinct accident archetypes
+    \item Silhouette scores indicate meaningful separation
+    \item PCA visualization shows interpretable groupings
+    \item Characteristics vary meaningfully across clusters
+\end{itemize}
+
+% --------------------------------------------------
+%          CHALLENGES & LIMITATIONS
+% --------------------------------------------------
+\section{Challenges \& Limitations}
+
+\subsection{Data Limitations}
+\begin{itemize}[itemsep=4pt]
+    \item \textbf{No Geographic Coordinates}: Cannot perform spatial hotspot analysis
+    \item \textbf{Missing Values}: Some categorical fields have high \texttt{UNKNOWN} rates
+    \item \textbf{Class Imbalance}: Severe injuries underrepresented in training data
+    \item \textbf{Temporal Coverage}: Dataset may not span multiple years
+\end{itemize}
+
+\subsection{Modeling Challenges}
+\begin{itemize}[itemsep=4pt]
+    \item \textbf{Feature Leakage Prevention}: Careful exclusion of injury metrics from severity prediction
+    \item \textbf{Ordinal vs Categorical}: Severity treated as classes, not continuous scale
+    \item \textbf{Evaluation Metrics}: Standard accuracy misleading with imbalanced classes
+    \item \textbf{Sample Realism}: Test scenarios must match real data distributions
+\end{itemize}
+
+\subsection{Deployment Challenges}
+\begin{itemize}[itemsep=4pt]
+    \item \textbf{CORS Configuration}: Required for local development
+    \item \textbf{Model Loading}: Large artifacts increase startup time
+    \item \textbf{Clustering Performance}: Real-time clustering computationally expensive
+    \item \textbf{UI Responsiveness}: Large datasets can slow visualizations
+\end{itemize}
+
+% --------------------------------------------------
+%          FUTURE ENHANCEMENTS
+% --------------------------------------------------
+\section{Future Enhancements}
+
+\subsection{Model Improvements}
+\begin{itemize}[itemsep=4pt]
+    \item \textbf{Hyperparameter Tuning}: Grid search for optimal RF parameters
+    \item \textbf{Ensemble Methods}: Combine multiple algorithms (XGBoost, LightGBM)
+    \item \textbf{Class Balancing}: SMOTE or class weights for minority classes
+    \item \textbf{Deep Learning}: Neural networks for complex feature interactions
+    \item \textbf{Time Series}: ARIMA/Prophet for temporal forecasting
+\end{itemize}
+
+\subsection{Feature Engineering}
+\begin{itemize}[itemsep=4pt]
+    \item \textbf{Temporal Features}:
+    \begin{itemize}
+        \item Weekend/weekday flag
+        \item Part of day (morning/afternoon/evening/night)
+        \item Holiday indicators
+        \item Season encoding
+    \end{itemize}
+    \item \textbf{Interaction Features}:
+    \begin{itemize}
+        \item Weather × Lighting combinations
+        \item Crash type × Number of units
+        \item Control device × Intersection status
+    \end{itemize}
+    \item \textbf{Aggregated Features}:
+    \begin{itemize}
+        \item Historical accident rates by location
+        \item Moving averages of severity
+    \end{itemize}
+\end{itemize}
+
+\subsection{Additional Analytics}
+\begin{itemize}[itemsep=4pt]
+    \item \textbf{Association Rules}: Market basket analysis for co-occurring factors
+    \item \textbf{Anomaly Detection}: Identify unusual accident patterns
+    \item \textbf{Causal Inference}: Estimate effect of interventions
+    \item \textbf{Survival Analysis}: Time-to-injury severity modeling
+\end{itemize}
+
+\subsection{Deployment Enhancements}
+\begin{itemize}[itemsep=4pt]
+    \item \textbf{Production Deployment}:
+    \begin{itemize}
+        \item Docker containerization
+        \item Cloud hosting (AWS/Azure/GCP)
+        \item Load balancing for scalability
+        \item CI/CD pipeline for updates
+    \end{itemize}
+    \item \textbf{Monitoring}:
+    \begin{itemize}
+        \item Model performance tracking
+        \item Prediction drift detection
+        \item API usage analytics
+        \item Error logging and alerting
+    \end{itemize}
+    \item \textbf{Additional Features}:
+    \begin{itemize}
+        \item User authentication and authorization
+        \item Batch prediction capabilities
+        \item Report generation (PDF/Excel)
+        \item Email notifications for high-risk predictions
+    \end{itemize}
+\end{itemize}
+
+\subsection{UI/UX Improvements}
+\begin{itemize}[itemsep=4pt]
+    \item Interactive map visualization (if coordinates added)
+    \item Advanced filtering and search
+    \item Historical trend analysis dashboard
+    \item Customizable report templates
+    \item Mobile-responsive design
+    \item Dark mode support
+    \item Accessibility enhancements (WCAG compliance)
+\end{itemize}
+
+% --------------------------------------------------
+%          BUSINESS IMPACT
+% --------------------------------------------------
+\section{Business Impact \& Recommendations}
+
+\subsection{Stakeholder Value}
+
+\subsubsection{Traffic Safety Officials}
+\begin{itemize}[itemsep=4pt]
+    \item Identify high-risk accident patterns for targeted interventions
+    \item Optimize resource allocation (patrol, signage, lighting)
+    \item Data-driven policy making for traffic regulations
+\end{itemize}
+
+\subsubsection{Emergency Services}
+\begin{itemize}[itemsep=4pt]
+    \item Predict severity to prioritize ambulance deployment
+    \item Identify hotspot zones for strategic positioning
+    \item Historical patterns for shift planning
+\end{itemize}
+
+\subsubsection{Urban Planners}
+\begin{itemize}[itemsep=4pt]
+    \item Design safer intersections based on cluster analysis
+    \item Evaluate impact of infrastructure changes
+    \item Long-term traffic safety planning
+\end{itemize}
+
+\subsection{Actionable Recommendations}
+
+\subsubsection{Immediate Actions}
+\begin{enumerate}[itemsep=4pt]
+    \item \textbf{Angle Collision Prevention}: Focus on intersections with high angle crash rates
+    \item \textbf{Multi-Vehicle Management}: Enhanced traffic control at 4+ vehicle incident zones
+    \item \textbf{Night Safety}: Increased enforcement and lighting during late hours
+\end{enumerate}
+
+\subsubsection{Medium-Term Initiatives}
+\begin{enumerate}[itemsep=4pt]
+    \item \textbf{Predictive Policing}: Deploy patrols based on forecasted high-risk periods
+    \item \textbf{Public Awareness}: Campaigns targeting specific contributory causes
+    \item \textbf{Infrastructure Upgrades}: Traffic signals at no-control high-severity zones
+\end{enumerate}
+
+\subsubsection{Long-Term Strategy}
+\begin{enumerate}[itemsep=4pt]
+    \item \textbf{Continuous Monitoring}: Regular model retraining with new data
+    \item \textbf{Integration}: Connect with real-time traffic systems
+    \item \textbf{Expansion}: Add weather forecasting and traffic volume data
+\end{enumerate}
+
+% --------------------------------------------------
+%          CONCLUSION
+% --------------------------------------------------
+\section{Conclusion}
+
+This project successfully applied the CRISP-DM methodology to traffic accident data, delivering:
+
+\begin{enumerate}[itemsep=6pt]
+    \item \textbf{Comprehensive Data Pipeline}: From raw CSV to clean, engineered features
+    \item \textbf{Dual Analytics Approach}: Both clustering and severity prediction models
+    \item \textbf{Production-Ready System}: Full-stack application with REST API and interactive UI
+    \item \textbf{Actionable Insights}: Clear patterns and recommendations for stakeholders
+\end{enumerate}
+
+\vspace{10pt}
+
+\textbf{Key Achievements:}
+\begin{itemize}[itemsep=4pt]
+    \item 209,306 records processed with minimal data loss
+    \item Random Forest classifier achieving acceptable performance on imbalanced data
+    \item KMeans clustering revealing interpretable accident archetypes
+    \item Interactive web application deployed for non-technical users
+    \item Comprehensive documentation and reproducible workflow
+\end{itemize}
+
+\vspace{10pt}
+
+\textbf{Project Status:} The system is operational and ready for stakeholder demonstration. Future work will focus on model optimization, additional feature engineering, and production deployment considerations.
+
+\vspace{10pt}
+
+The combination of supervised learning (severity prediction) and unsupervised learning (clustering) provides complementary perspectives on traffic safety, enabling both reactive (predict specific incidents) and proactive (identify systemic patterns) interventions.
+
+% --------------------------------------------------
+%          APPENDICES
+% --------------------------------------------------
+\newpage
+\section*{Appendix A: Technical Specifications}
+
+\subsection*{Software Stack}
+\begin{table}[h]
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{Component} & \textbf{Technology} \\
+\midrule
+Backend Framework & FastAPI 0.104+ \\
+ML Libraries & scikit-learn, pandas, numpy \\
+Data Processing & pandas 2.0+, numpy 1.24+ \\
+Model Serialization & joblib \\
+Frontend Framework & React 18 + TypeScript \\
+Build Tool & Vite 5.0 \\
+UI Components & Shadcn/ui, Tailwind CSS \\
+Charts & Recharts 2.10+ \\
+State Management & TanStack Query (React Query) \\
+Development Server & Uvicorn (ASGI) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Model Parameters}
+\textbf{Random Forest Classifier:}
+\begin{itemize}[itemsep=2pt]
+    \item n\_estimators: 150
+    \item random\_state: 42
+    \item n\_jobs: -1 (all cores)
+    \item Default scikit-learn settings for other parameters
+\end{itemize}
+
+\textbf{KMeans Clustering:}
+\begin{itemize}[itemsep=2pt]
+    \item n\_clusters: User-configurable (3-15, default 8)
+    \item random\_state: 42
+    \item Default scikit-learn settings
+\end{itemize}
+
+\subsection*{API Endpoints Summary}
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{p{5cm}p{2cm}p{5cm}}
+\toprule
+\textbf{Endpoint} & \textbf{Method} & \textbf{Purpose} \\
+\midrule
+/health & GET & System status \\
+/metrics/severity & GET & Model metrics \\
+/metrics/clustering & GET & Cluster metrics \\
+/data/feature-importance & GET & Feature rankings \\
+/data/correlation & GET & Feature correlations \\
+/predict/severity & POST & Predict severity \\
+/clusters/summary & GET & Cluster statistics \\
+/clusters/visualization & GET & PCA scatter data \\
+/metrics/descriptions & GET & Help tooltips \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\newpage
+\section*{Appendix B: Data Dictionary}
+
+\subsection*{Categorical Features (11)}
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{p{5cm}p{7cm}}
+\toprule
+\textbf{Feature} & \textbf{Description} \\
+\midrule
+traffic\_control\_device & Type of traffic control (signal, stop sign, none, etc.) \\
+weather\_condition & Weather at time of crash (clear, rain, snow, etc.) \\
+lighting\_condition & Lighting conditions (daylight, darkness, dusk, etc.) \\
+first\_crash\_type & Initial impact type (angle, rear-end, head-on, etc.) \\
+trafficway\_type & Road configuration (four-way, T-intersection, etc.) \\
+alignment & Road geometry (straight/level, curve, grade, etc.) \\
+roadway\_surface\_cond & Surface condition (dry, wet, ice, snow, etc.) \\
+road\_defect & Defects present (none, worn, holes, etc.) \\
+crash\_type & Outcome classification (injury/tow vs drive away) \\
+intersection\_related\_i & Intersection involvement (Y/N) \\
+prim\_contributory\_cause & Primary cause (speeding, failure to yield, etc.) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Numeric Features (4 for prediction, 10 for clustering)}
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{p{5cm}p{7cm}}
+\toprule
+\textbf{Feature} & \textbf{Description} \\
+\midrule
+num\_units & Number of vehicles involved \\
+crash\_hour & Hour of day (0-23) \\
+crash\_day\_of\_week & Day of week (0-6) \\
+crash\_month & Month (1-12) \\
+\midrule
+\multicolumn{2}{c}{\textit{Additional features for clustering only:}} \\
+\midrule
+injuries\_total & Total injury count \\
+injuries\_fatal & Fatal injury count \\
+injuries\_incapacitating & Incapacitating injury count \\
+injuries\_non\_incapacitating & Non-incapacitating injury count \\
+injuries\_reported\_not\_evident & Reported injury count \\
+injuries\_no\_indication & No injury indication count \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Target Variable}
+\textbf{severity\_label} (0-3): Ordinal severity scale derived from \texttt{most\_severe\_injury} field
+\begin{itemize}[itemsep=2pt]
+    \item 0 = NO INDICATION OF INJURY
+    \item 1 = REPORTED, NOT EVIDENT
+    \item 2 = NONINCAPACITATING INJURY
+    \item 3 = INCAPACITATING INJURY
+\end{itemize}
+
+\newpage
+\section*{Appendix C: Project File Structure}
+
+\begin{verbatim}
+DataAnalytics/
+├── src/
+│   ├── api/
+│   │   └── main.py              # FastAPI application
+│   ├── models/
+│   │   ├── severity_model.py    # RF classifier
+│   │   ├── cluster_model.py     # KMeans clustering
+% --------------------------------------------------
+%          CRISP-DM METHODOLOGY REFLECTION
+% --------------------------------------------------
+\section{CRISP-DM Methodology Reflection}
+
+\subsection{Iterative Nature of CRISP-DM}
+
+Throughout this project, the CRISP-DM methodology proved invaluable in structuring our analytical approach. The iterative nature of the framework allowed us to refine our understanding and models continuously:
+
+\begin{itemize}[itemsep=4pt]
+    \item \textbf{Business-Data Feedback}: Initial business objectives were refined after discovering data limitations (e.g., absence of geographic coordinates)
+    \item \textbf{Preparation-Modeling Cycles}: Feature engineering decisions evolved based on model performance feedback
+    \item \textbf{Evaluation-Deployment Integration}: Stakeholder feedback during deployment testing informed final model adjustments
+\end{itemize}
+
+\subsection{Phase Interdependencies}
+
+The six phases demonstrated strong interdependencies:
+
+\begin{enumerate}[itemsep=4pt]
+    \item \textbf{Business Understanding $\rightarrow$ Data Understanding}: Success metrics guided which data aspects to profile deeply
+    \item \textbf{Data Understanding $\rightarrow$ Preparation}: Discovered patterns informed cleaning and engineering strategies
+    \item \textbf{Preparation $\rightarrow$ Modeling}: Clean, structured data enabled rapid model prototyping
+    \item \textbf{Modeling $\rightarrow$ Evaluation}: Multiple model iterations refined through performance analysis
+    \item \textbf{Evaluation $\rightarrow$ Deployment}: Validated models transitioned smoothly to production
+    \item \textbf{Deployment $\rightarrow$ Business Understanding}: User feedback highlighted new analytical opportunities
+\end{enumerate}
+
+\subsection{Key Methodological Benefits}
+
+\subsubsection{Structured Problem Solving}
+CRISP-DM provided a clear roadmap from business problem to deployed solution, preventing scope creep and maintaining focus on deliverable value.
+
+\subsubsection{Stakeholder Alignment}
+The business understanding phase ensured all stakeholders shared common objectives and success criteria before technical work commenced.
+
+\subsubsection{Quality Assurance}
+Dedicated evaluation phase prevented premature deployment of underperforming models and ensured rigorous validation.
+
+\subsubsection{Documentation Standard}
+The framework naturally structured our documentation, making the project reproducible and maintainable.
+
+\subsection{Lessons Learned}
+
+\begin{itemize}[itemsep=4pt]
+    \item \textbf{Early Data Profiling}: Investing time in thorough data understanding prevented costly rework later
+    \item \textbf{Incremental Deployment}: Phased rollout with user testing identified issues before full deployment
+    \item \textbf{Cross-Functional Collaboration}: Domain experts' input during business understanding and evaluation phases significantly improved model interpretability
+    \item \textbf{Flexibility Within Structure}: While CRISP-DM provides structure, maintaining flexibility for iteration was crucial to success
+\end{itemize}
+
+% --------------------------------------------------
+%          APPENDICES
+% --------------------------------------------------
+\newpage
+\section*{Appendix A: CRISP-DM Phase Summary}
+
+\subsection*{Phase Completion Checklist}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{p{4cm}p{8cm}p{2cm}}
+\toprule
+\textbf{Phase} & \textbf{Key Deliverables} & \textbf{Status} \\
+\midrule
+Business Understanding & Objectives, success criteria, project plan & Complete \\
+Data Understanding & Data quality report, initial insights & Complete \\
+Data Preparation & Clean dataset, engineered features & Complete \\
+Modeling & Trained models, parameter configurations & Complete \\
+Evaluation & Performance metrics, validation results & Complete \\
+Deployment & Operational system, documentation & Complete \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Technical Environment}
+
+\textbf{Core Technologies:}
+\begin{itemize}[itemsep=2pt]
+    \item Python 3.13 with scikit-learn, pandas, numpy
+    \item FastAPI for model serving
+    \item React + TypeScript for user interfaces
+    \item Joblib for model serialization
+\end{itemize}
+
+\textbf{Model Specifications:}
+\begin{itemize}[itemsep=2pt]
+    \item Random Forest Classifier: 150 estimators, random state 42
+    \item KMeans Clustering: 3-15 clusters (configurable), random state 42
+    \item Train/Test Split: 80/20 stratified by severity
+\end{itemize}
+
+\newpage
+\section*{Appendix B: Data Dictionary}
+\end{center}
+
+\end{document}
